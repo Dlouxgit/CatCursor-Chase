@@ -33,7 +33,14 @@ extension App {
         action: nil, keyEquivalent: "")
     }
     m.addItem(.separator())
-    add(localized("低占用模式（60 帧）", "Low Power Mode (60 FPS)"), #selector(togglePower), lowPower)
+    for cap in [120, 60, 30] {
+      add(
+        localized("动画帧率：\(cap) 帧", "Animation: \(cap) FPS"),
+        #selector(selectFrameCap(_:)), frameCap == cap)
+      m.items.last?.tag = cap
+    }
+    add(localized("追逐模式", "Chase Mode"), #selector(toggleChase),
+        defaults.bool(forKey: "chaseMode"))
     add(localized("动物音效", "Animal Sounds"), #selector(toggleSounds), soundEnabled)
     add(
       localized("登录时启动", "Open at Login"), #selector(toggleLogin),
@@ -53,8 +60,12 @@ extension App {
     sounds.stop()
     apply()
   }
-  @objc func togglePower() {
-    defaults.set(!lowPower, forKey: "lowPower")
+  @objc func selectFrameCap(_ sender: NSMenuItem) {
+    defaults.set(sender.tag, forKey: "frameCap")
+    apply()
+  }
+  @objc func toggleChase() {
+    defaults.set(!defaults.bool(forKey: "chaseMode"), forKey: "chaseMode")
     apply()
   }
   @objc func toggleSounds() {
@@ -120,7 +131,8 @@ struct Preferences: View {
   @AppStorage("pointer") var pointer = Pointer.laser.rawValue
   @AppStorage("showIcon") var showIcon = true
   @AppStorage("sounds") var sounds = true
-  @AppStorage("lowPower") var lowPower = false
+  @AppStorage("frameCap") var frameCap = 120
+  @AppStorage("chaseMode") var chaseMode = false
 
   var body: some View {
     VStack(spacing: 0) {
@@ -149,7 +161,16 @@ struct Preferences: View {
         }
         Section(localized("互动与性能", "Interaction and Performance")) {
           Toggle(localized("动物音效", "Animal Sounds"), isOn: $sounds)
-          Toggle(localized("低占用模式（60 帧）", "Low Power Mode (60 FPS)"), isOn: $lowPower)
+          Picker(localized("动画帧率", "Animation Frame Rate"), selection: $frameCap) {
+            Text(localized("流畅（120 帧）", "Smooth (120 FPS)")).tag(120)
+            Text(localized("均衡（60 帧）", "Balanced (60 FPS)")).tag(60)
+            Text(localized("省电（30 帧）", "Power Saving (30 FPS)")).tag(30)
+          }
+          Toggle(localized("追逐模式", "Chase Mode"), isOn: $chaseMode)
+          Text(localized(
+            "动物会落后于点击点，停下后再跑近；拖动时使用普通跟随。",
+            "Your pet trails the click point and catches up when you stop. Dragging uses normal tracking."
+          )).font(.callout).foregroundStyle(.secondary)
           Text(
             localized(
               "睡着后降至 10 帧，移动鼠标立即恢复。",
@@ -195,6 +216,7 @@ struct Preferences: View {
       .onChange(of: pointer) { app.apply() }
       .onChange(of: showIcon) { app.apply() }
       .onChange(of: sounds) { app.apply() }
-      .onChange(of: lowPower) { app.apply() }
+      .onChange(of: frameCap) { app.apply() }
+      .onChange(of: chaseMode) { app.apply() }
   }
 }

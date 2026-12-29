@@ -1,5 +1,7 @@
 [简体中文](README.md) · **English**
 
+> Private experimental variant based on [SpaceX-Vision/CatCursor](https://github.com/SpaceX-Vision/CatCursor) at commit `9acda5b3e3797f7188e5a1d149d0800aeca69074`. Adds a 30 FPS option and switchable Chase Mode. The upstream project credits @bitan_builds for its material. This variant is not affiliated with the [official Cat cursor site](https://www.catcursor.space/). Verify the animation assets' licensing before public distribution.
+
 **Artwork**　[@bitan_builds](https://x.com/bitan_builds)
 
 <p align="center"><img src="Assets/AppIcon.png" width="136" alt="A black cat nudging a golden ball of yarn"></p>
@@ -66,7 +68,8 @@ Stop if the hashes differ or macOS says the app is damaged or will harm your com
 3. **Switch to English** by clicking the cat in the menu bar, opening **设置…** (Settings), and choosing **English** under **语言 / Language**. The default is Simplified Chinese. Your choice is saved.
 4. Pick a pet from the menu and choose a size in Settings. If the yarn obscures text while you drag to select it, lower **Pet and Yarn Opacity** (10% to 100%). The red dot stays at full brightness.
 5. **Laser Dot** is the default. Choose **System Pointer** or **System Pointer and Laser Dot** to keep the text and resize cursors. Users who previously kept the system pointer will see both.
-6. Animation runs at up to 120 FPS, or 60 FPS in Low Power Mode. A sleeping pet runs at 10 FPS in either mode. Moving the mouse immediately restores the active limit.
+6. Choose a 120, 60, or 30 FPS animation limit in Settings or the menu bar. A sleeping pet runs at 10 FPS. Moving the mouse immediately restores the selected limit. Existing Low Power Mode settings carry over as 60 FPS.
+7. Enable Chase Mode to let the pet trail farther behind the click point and catch up after you stop. Dragging uses normal tracking. The dot still marks the exact click position.
 7. **Open at Login** is off by default. macOS may ask you to approve it in System Settings. CatCursor has no Dock icon. If you hide the menu bar icon, reopen the app to access settings, pause, or quit.
 
 **Updates** · Starting with v1.4.0, CatCursor checks for a stable release at launch and hourly while running. Choose **View Release on GitHub** to download the correct ZIP, quit the old version, and replace the app. **Remind Me Later** checks again in one hour.

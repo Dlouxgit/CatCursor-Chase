@@ -171,7 +171,12 @@ final class App: NSObject, NSApplicationDelegate {
   }
   var pet: Pet { Pet.all.first { $0.key == defaults.string(forKey: "coat") } ?? Pet.all[0] }
   var pointer: Pointer { Pointer(rawValue: defaults.string(forKey: "pointer") ?? "") ?? .laser }
-  var lowPower: Bool { defaults.bool(forKey: "lowPower") || args.contains("--low-power") }
+  var frameCap: Int {
+    if args.contains("--save-power") { return 30 }
+    if args.contains("--low-power") { return 60 }
+    let saved = defaults.integer(forKey: "frameCap")
+    return [30, 60, 120].contains(saved) ? saved : 120
+  }
   var keepPointer: Bool { pointer != .laser || remote.active || remote.awaitingInput || blocked }
   var soundEnabled: Bool { defaults.bool(forKey: "sounds") && !testing }
   let args = CommandLine.arguments
@@ -182,6 +187,9 @@ final class App: NSObject, NSApplicationDelegate {
   var now: Double { ProcessInfo.processInfo.systemUptime }
 
   func applicationDidFinishLaunching(_ note: Notification) {
+    if defaults.object(forKey: "frameCap") == nil {
+      defaults.set(defaults.bool(forKey: "lowPower") ? 60 : 120, forKey: "frameCap")
+    }
     defaults.register(defaults: [
       "coat": "black", "scale": 0.78, "sounds": true, "opacity": 1.0,
       "showIcon": true,
@@ -223,6 +231,7 @@ final class App: NSObject, NSApplicationDelegate {
       self.drawFrame(up ? "up" : "down")
     }
     volume.start()
+    if args.contains("--benchmark-drag") { activeUntil = now + 5 }
     apply()
     if !testing { scheduleUpdates() }
     if !status.isVisible && !testing && !openedAtLogin { openSettings() }
@@ -307,9 +316,12 @@ final class App: NSObject, NSApplicationDelegate {
   }
 
   func configureRate() {
-    let cap: Float = lowPower ? 60 : 120
+    let cap = Float(frameCap)
+    // Display links on some screens do not deliver callbacks with a 30 FPS range.
+    // Request 60 FPS and skip alternate callbacks for the 30 FPS mode.
+    let displayCap = max(cap, 60)
     clock?.preferredFrameRateRange = CAFrameRateRange(
-      minimum: min(cap, 60), maximum: cap, preferred: cap)
+      minimum: 60, maximum: displayCap, preferred: displayCap)
     clock?.isPaused = paused || sleeping
     statsStart = 0
     frames = 0
@@ -390,7 +402,7 @@ final class App: NSObject, NSApplicationDelegate {
 
   @objc func refresh(_ link: CADisplayLink) {
     guard !paused, !sleeping else { return }
-    if lowPower && now - lastFrame < 1.0 / 60 - 0.002 { return }
+    if frameCap < 120 && now - lastFrame < 1.0 / Double(frameCap) - 0.002 { return }
     if args.contains("--benchmark-drag") {
       let t = link.timestamp
       drawFrame(
@@ -453,7 +465,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
     clock?.invalidate()
     // A window-based link stops when its slice is ordered out during a crossing.
-    if overlays.count == 1 {
+    if overlays.count == 1 && !testing {
       clock = panel.displayLink(target: self, selector: #selector(refresh(_:)))
     } else {
       clock = overlays[index].display.displayLink(
@@ -504,6 +516,7 @@ final class App: NSObject, NSApplicationDelegate {
       let (a, b) = try motion.next([
         t * 1000, dt, p.x - frame.minX, frame.maxY - p.y, frame.width, frame.height,
         animal.key, defaults.double(forKey: "scale"), command, dx, dy,
+        defaults.bool(forKey: "chaseMode"),
       ])
       for layer in overlays {
         layer.show(a, in: layer.body, on: layer.panel, desktop: frame)

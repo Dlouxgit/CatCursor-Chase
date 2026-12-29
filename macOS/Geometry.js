@@ -70,13 +70,16 @@ function reset() {
     held = false;
     lastX = lastY = undefined;
 }
-function updatePet(now,dt,x,y,width,height,coat,size,action,dx,dy) {
+function updatePet(now,dt,x,y,width,height,coat,size,action,dx,dy,chaseMode=false) {
     if (CatRig.coat !== coat) reset();
     CatRig.coat = coat;
     CatClips.animal = CatRig.animal;
     const scale = size*CatRig.ANIMALS[CatRig.animal].scale;
     // Shake gestures change the pose, never the cursor's tracking target.
     if (!cat) cat = CatController.create({x,y,scale,followPointer:true});
+    const chase = chaseMode && action!=='drag' && !held;
+    CatController.TUNE.tow = chase ? 0.25 : 0.026;
+    CatController.TUNE.towMax = chase ? 160 : 34;
     cat.setScale(scale);
     cat.setBounds(width,height);
     if (x!==lastX || y!==lastY) {

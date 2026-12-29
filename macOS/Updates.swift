@@ -51,8 +51,8 @@ extension App {
         let alert = NSAlert()
         alert.messageText = localized("猫猫光标有新版本", "CatCursor Update Available")
         alert.informativeText = localized(
-          "当前版本为 \(installed)，新版本为 \(release.tag_name)。请前往 GitHub 下载适合这台 Mac 的版本。选择稍后提醒，一小时后将再次检查。",
-          "You’re using \(installed). Get \(release.tag_name) for your Mac on GitHub, or choose Remind Me Later to check again in an hour."
+          "当前版本为 \(installed)，上游新版本为 \(release.tag_name)。安装上游版本会移除本地追逐模式和 30 帧选项。选择稍后提醒，一小时后将再次检查。",
+          "You’re using \(installed). Upstream \(release.tag_name) is available. Installing it will remove this build’s Chase Mode and 30 FPS option. Remind Me Later checks again in an hour."
         )
         alert.addButton(withTitle: localized("前往 GitHub 下载", "View Release on GitHub"))
         alert.addButton(withTitle: localized("稍后提醒", "Remind Me Later")).keyEquivalent = "\u{1b}"

@@ -42,6 +42,7 @@ extension App {
     var t = 0.0
     do {
       try testTracking()
+      try testChase()
       for pet in Pet.all {
         motion.reset()
         var didSleep = false
@@ -101,6 +102,37 @@ extension App {
     guard !paused && panel.isVisible else { exit(1) }
     print("pause/resume OK")
     testSleep()
+  }
+
+  func testChase() throws {
+    func gap(_ chase: Bool) throws -> Double {
+      motion.reset()
+      _ = try motion.next([0, 1.0 / 60, 200, 200, 1200, 800, "black", 0.78, "", 0, 0, chase])
+      var result = 0.0
+      for i in 1...60 {
+        let x = Double(200 + i * 8)
+        let (pose, _) = try motion.next([
+          Double(i) * 1000 / 60, 1.0 / 60, x, 200, 1200, 800,
+          "black", 0.78, "", 0, 0, chase,
+        ])
+        result = abs(x - pose[1])
+      }
+      return result
+    }
+    let normal = try gap(false)
+    let chase = try gap(true)
+    print("tracking gaps normal/chase", normal, chase)
+    guard chase > normal + 60, chase < 200 else { exit(1) }
+    let (_, yarn) = try motion.next([
+      61000.0 / 60, 1.0 / 60, 680, 200, 1200, 800,
+      "black", 0.78, "drag", 0, 0, true,
+    ])
+    guard yarn.count > 5 else { exit(1) }
+    _ = try motion.next([
+      62000.0 / 60, 1.0 / 60, 680, 200, 1200, 800,
+      "black", 0.78, "drop", 0, 0, true,
+    ])
+    motion.reset()
   }
 
   func testTracking() throws {
