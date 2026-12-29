@@ -117,8 +117,8 @@ final class ClickMarker: NSView {
       let outer = bounds.insetBy(dx: 4, dy: 4)
       NSColor.white.setFill()
       NSBezierPath(ovalIn: outer).fill()
-      NSColor.black.setFill()
-      NSBezierPath(ovalIn: outer.insetBy(dx: 2, dy: 2)).fill()
+      NSColor(srgbRed: 5 / 255, green: 5 / 255, blue: 5 / 255, alpha: 1).setFill()
+      NSBezierPath(ovalIn: outer.insetBy(dx: 3, dy: 3)).fill()
       return
     }
     let red = NSColor(srgbRed: 1, green: 0.045, blue: 0.08, alpha: 1)
