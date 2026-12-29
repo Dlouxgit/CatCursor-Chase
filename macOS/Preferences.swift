@@ -139,7 +139,7 @@ struct Preferences: View {
   @AppStorage("coat") var coat = "black"
   @AppStorage("scale") var size = 0.78
   @AppStorage("opacity") var opacity = 1.0
-  @AppStorage("pointer") var pointer = Pointer.laser.rawValue
+  @AppStorage("pointer") var pointer = Pointer.ring.rawValue
   @AppStorage("showIcon") var showIcon = true
   @AppStorage("sounds") var sounds = true
   @AppStorage("frameCap") var frameCap = 120

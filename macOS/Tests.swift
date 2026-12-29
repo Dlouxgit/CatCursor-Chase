@@ -23,7 +23,9 @@ extension App {
     let english = defaults.string(forKey: "language") == "en"
     guard status.menu?.items.first?.title == (english ? "Settings…" : "设置…"),
       Pet.all[0].title == (english ? "Black Cat" : "黑猫"),
-      Pointer.laser.title == (english ? "Laser Dot" : "激光红点")
+      Pointer.laser.title == (english ? "Laser Dot" : "激光红点"),
+      Pointer.ring.title == (english ? "Black Dot (White Outline)" : "黑色圆点（白边）"),
+      (dot.contentView as? ClickMarker)?.style == pointer
     else { exit(1) }
     print("menu and update checks OK", english ? "en" : "zh-Hans")
     let model = Preferences(app: self, paused: false, login: SMAppService.mainApp.status)

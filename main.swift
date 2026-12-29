@@ -110,8 +110,17 @@ func overlay(_ rect: NSRect, level: Int) -> NSPanel {
   return panel
 }
 
-final class Laser: NSView {
+final class ClickMarker: NSView {
+  var style: Pointer = .ring { didSet { needsDisplay = true } }
   override func draw(_ dirtyRect: NSRect) {
+    if style == .ring {
+      let outer = bounds.insetBy(dx: 4, dy: 4)
+      NSColor.white.setFill()
+      NSBezierPath(ovalIn: outer).fill()
+      NSColor.black.setFill()
+      NSBezierPath(ovalIn: outer.insetBy(dx: 2, dy: 2)).fill()
+      return
+    }
     let red = NSColor(srgbRed: 1, green: 0.045, blue: 0.08, alpha: 1)
     NSGradient(starting: red.withAlphaComponent(0.8), ending: red.withAlphaComponent(0))!
       .draw(in: NSBezierPath(ovalIn: bounds), relativeCenterPosition: .zero)
@@ -125,12 +134,14 @@ final class Laser: NSView {
 }
 
 enum Pointer: String, CaseIterable {
+  case ring = "黑色圆点（白边）"
   case laser = "激光红点"
   case system = "系统指针"
   case both = "系统指针和红点"
 
   var title: String {
     switch self {
+    case .ring: localized(rawValue, "Black Dot (White Outline)")
     case .laser: localized(rawValue, "Laser Dot")
     case .system: localized(rawValue, "System Pointer")
     case .both: localized(rawValue, "System Pointer and Laser Dot")
@@ -194,7 +205,9 @@ final class App: NSObject, NSApplicationDelegate {
     let saved = defaults.integer(forKey: "frameCap")
     return [30, 60, 120].contains(saved) ? saved : 120
   }
-  var keepPointer: Bool { pointer != .laser || remote.active || remote.awaitingInput || blocked }
+  var keepPointer: Bool {
+    pointer == .system || pointer == .both || remote.active || remote.awaitingInput || blocked
+  }
   var soundEnabled: Bool { defaults.bool(forKey: "sounds") && !testing }
   let args = CommandLine.arguments
   var testing: Bool {
@@ -211,11 +224,11 @@ final class App: NSObject, NSApplicationDelegate {
       "coat": "black", "scale": 0.78, "sounds": true, "opacity": 1.0,
       "showIcon": true, "hideInFullscreen": true,
       "pointer": defaults.bool(forKey: "keepPointer")
-        ? Pointer.both.rawValue : Pointer.laser.rawValue,
+        ? Pointer.both.rawValue : Pointer.ring.rawValue,
     ])
     updateLanguage()
     lastMouseActivity = now
-    dot.contentView = Laser(frame: dot.contentView!.bounds)
+    dot.contentView = ClickMarker(frame: dot.contentView!.bounds)
     remote.checkUU()
     NotificationCenter.default.addObserver(
       self, selector: #selector(visibilityChanged),
@@ -403,7 +416,8 @@ final class App: NSObject, NSApplicationDelegate {
       return
     }
     if fullscreenIdleHidden {
-      if pointer != .laser || remote.active || remote.awaitingInput || testing || !supported {
+      if pointer == .system || pointer == .both || remote.active || remote.awaitingInput
+        || testing || !supported {
         releaseCursor()
       } else {
         if hidden && visible?() == true { releaseCursor() }
@@ -462,6 +476,7 @@ final class App: NSObject, NSApplicationDelegate {
     if (fullscreenIdleHidden || fullscreenFadeTimer != nil)
       && !defaults.bool(forKey: "hideInFullscreen") { mouseActivity() }
     status.isVisible = defaults.bool(forKey: "showIcon")
+    (dot.contentView as? ClickMarker)?.style = pointer
     applyOpacity()
     if !soundEnabled { sounds.stop() }
     configureRate()
