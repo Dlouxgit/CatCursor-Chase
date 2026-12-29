@@ -153,6 +153,10 @@ final class App: NSObject, NSApplicationDelegate {
     unsafeBitCast($0, to: (@convention(c) () -> Bool).self)
   }
   var hidden = false, paused = false, sleeping = false, turning = false
+  var fullscreenIdleHidden = false
+  var fullscreenFadeTimer: Timer?
+  var fullscreenFadeStarted = 0.0, fullscreenFade = 1.0
+  let fullscreenFadeDuration = 0.45
   var dragging = false, blocked = false
   var pressOrigin: NSPoint?
   var desktopFrame: NSRect?
@@ -165,8 +169,17 @@ final class App: NSObject, NSApplicationDelegate {
   var frames = 0
   var lastPosition: NSPoint?
   var activeUntil = 0.0
+  var lastMouseActivity = 0.0
   func mouseActivity() {
     activeUntil = now + 0.5
+    lastMouseActivity = now
+    cancelFullscreenFade()
+    if fullscreenIdleHidden {
+      fullscreenIdleHidden = false
+      clock?.isPaused = false
+      wake()
+      drawFrame()
+    }
     wake()
   }
   var pet: Pet { Pet.all.first { $0.key == defaults.string(forKey: "coat") } ?? Pet.all[0] }
@@ -192,11 +205,12 @@ final class App: NSObject, NSApplicationDelegate {
     }
     defaults.register(defaults: [
       "coat": "black", "scale": 0.78, "sounds": true, "opacity": 1.0,
-      "showIcon": true,
+      "showIcon": true, "hideInFullscreen": true,
       "pointer": defaults.bool(forKey: "keepPointer")
         ? Pointer.both.rawValue : Pointer.laser.rawValue,
     ])
     updateLanguage()
+    lastMouseActivity = now
     dot.contentView = Laser(frame: dot.contentView!.bounds)
     remote.checkUU()
     NotificationCenter.default.addObserver(
@@ -253,7 +267,9 @@ final class App: NSObject, NSApplicationDelegate {
   }
 
   func applicationDidChangeScreenParameters(_ notification: Notification) {
+    cancelFullscreenFade()
     clearDisplays()
+    fullscreenIdleHidden = false
     if !paused {
       wake()
       drawFrame()
@@ -272,6 +288,65 @@ final class App: NSObject, NSApplicationDelegate {
   }
 
   var nextUU = 0.0
+  var nextFullscreenCheck = 0.0
+  func cancelFullscreenFade() {
+    fullscreenFadeTimer?.invalidate()
+    fullscreenFadeTimer = nil
+    if fullscreenFade != 1 {
+      fullscreenFade = 1
+      applyOpacity()
+    }
+  }
+  func beginFullscreenIdleFade() {
+    guard fullscreenFadeTimer == nil, !fullscreenIdleHidden else { return }
+    fullscreenFadeStarted = now
+    let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+      self?.updateFullscreenFade()
+    }
+    fullscreenFadeTimer = timer
+    RunLoop.main.add(timer, forMode: .common)
+  }
+  func updateFullscreenFade(at time: Double? = nil) {
+    guard fullscreenFadeTimer != nil else { return }
+    let progress = min(1, max(0, ((time ?? now) - fullscreenFadeStarted) / fullscreenFadeDuration))
+    if progress >= 1 {
+      hideForFullscreenIdle()
+    } else {
+      fullscreenFade = max(0.02, 1 - progress)
+      applyOpacity()
+    }
+  }
+  func fullscreenContentVisible() -> Bool {
+    guard settings?.isVisible != true,
+      let front = NSWorkspace.shared.frontmostApplication,
+      front.processIdentifier != getpid(),
+      let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0)
+        as? [[String: Any]]
+    else { return false }
+    return windows.contains { window in
+      guard (window[kCGWindowOwnerPID as String] as? Int) == Int(front.processIdentifier),
+        (window[kCGWindowLayer as String] as? Int) == 0,
+        let bounds = window[kCGWindowBounds as String] as? [String: CGFloat],
+        let width = bounds["Width"], let height = bounds["Height"]
+      else { return false }
+      return NSScreen.screens.contains {
+        width >= $0.frame.width - 2 && height >= $0.frame.height - 2
+      }
+    }
+  }
+  func hideForFullscreenIdle() {
+    fullscreenFadeTimer?.invalidate()
+    fullscreenFadeTimer = nil
+    fullscreenIdleHidden = true
+    clock?.isPaused = true
+    sleepTimer?.invalidate()
+    sleepTimer = nil
+    overlays.forEach { $0.hide() }
+    dot.orderOut(nil)
+    fullscreenFade = 1
+    applyOpacity()
+    visibilityChanged()
+  }
   func guardSession() {
     guard !paused else { return }
     if now >= nextUU {
@@ -284,8 +359,30 @@ final class App: NSObject, NSApplicationDelegate {
       }
       if before != remote.active { menu() }
     }
+    if !testing && (sleeping || fullscreenIdleHidden || fullscreenFadeTimer != nil)
+      && NSEvent.mouseLocation != lastPosition
+    {
+      mouseActivity()
+    }
+    if fullscreenIdleHidden {
+      if now >= nextFullscreenCheck {
+        nextFullscreenCheck = now + 1
+        if !fullscreenContentVisible() { mouseActivity() }
+      }
+    } else if fullscreenFadeTimer != nil {
+      if !defaults.bool(forKey: "hideInFullscreen") || dragging || remote.active
+        || remote.awaitingInput || !fullscreenContentVisible()
+      {
+        mouseActivity()
+      }
+    } else if !testing && defaults.bool(forKey: "hideInFullscreen") && !dragging
+      && !remote.active && !remote.awaitingInput && now - lastMouseActivity >= 2
+      && now >= nextFullscreenCheck
+    {
+      nextFullscreenCheck = now + 1
+      if fullscreenContentVisible() { beginFullscreenIdleFade() }
+    }
     visibilityChanged()
-    if !testing && sleeping && NSEvent.mouseLocation != lastPosition { mouseActivity() }
   }
 
   // Hide the real arrow only while the replacement itself is visible.
@@ -294,6 +391,15 @@ final class App: NSObject, NSApplicationDelegate {
   @objc func visibilityChanged() {
     guard !paused, !overlays.isEmpty else {
       releaseCursor()
+      return
+    }
+    if fullscreenIdleHidden {
+      if pointer != .laser || remote.active || remote.awaitingInput || testing || !supported {
+        releaseCursor()
+      } else {
+        if hidden && visible?() == true { releaseCursor() }
+        if !hidden { hidden = CGDisplayHideCursor(0) == .success }
+      }
       return
     }
     let replacement = dragging ? panel : dot
@@ -344,6 +450,8 @@ final class App: NSObject, NSApplicationDelegate {
   }
 
   func apply() {
+    if (fullscreenIdleHidden || fullscreenFadeTimer != nil)
+      && !defaults.bool(forKey: "hideInFullscreen") { mouseActivity() }
     status.isVisible = defaults.bool(forKey: "showIcon")
     applyOpacity()
     if !soundEnabled { sounds.stop() }
@@ -368,6 +476,8 @@ final class App: NSObject, NSApplicationDelegate {
   }
 
   func restore() {
+    cancelFullscreenFade()
+    fullscreenIdleHidden = false
     releaseCursor()
     wake()
     clock?.isPaused = true
@@ -418,9 +528,10 @@ final class App: NSObject, NSApplicationDelegate {
   func applyOpacity() {
     let opacity = min(1, max(0.1, defaults.double(forKey: "opacity")))
     for layer in overlays {
-      layer.panel.alphaValue = opacity
-      layer.ball.alphaValue = opacity
+      layer.panel.alphaValue = opacity * fullscreenFade
+      layer.ball.alphaValue = opacity * fullscreenFade
     }
+    dot.alphaValue = fullscreenFade
   }
 
   func clearDisplays() {
@@ -483,7 +594,7 @@ final class App: NSObject, NSApplicationDelegate {
     _ action: String = "", _ dx: CGFloat = 0, _ dy: CGFloat = 0,
     testPoint: NSPoint? = nil, testLeft: Bool? = nil
   ) {
-    guard !paused else { return }
+    guard !paused, !fullscreenIdleHidden else { return }
     let p = testPoint ?? (testing ? NSPoint(x: 450, y: 400) : NSEvent.mouseLocation)
     // Keep one coordinate space across seams, including displays left of or above the primary.
     if desktopFrame == nil { configureDisplays() }

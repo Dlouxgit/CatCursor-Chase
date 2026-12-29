@@ -89,6 +89,24 @@ extension App {
     }
     motion.reset()
     drawFrame()
+    beginFullscreenIdleFade()
+    updateFullscreenFade(at: fullscreenFadeStarted + fullscreenFadeDuration / 2)
+    guard fullscreenFadeTimer != nil, abs(panel.alphaValue - defaults.double(forKey: "opacity") * 0.5) < 0.01,
+      abs(dot.alphaValue - 0.5) < 0.01
+    else { exit(1) }
+    mouseActivity()
+    guard fullscreenFadeTimer == nil, fullscreenFade == 1, dot.alphaValue == 1,
+      !fullscreenIdleHidden else { exit(1) }
+    beginFullscreenIdleFade()
+    updateFullscreenFade(at: fullscreenFadeStarted + fullscreenFadeDuration + 0.01)
+    guard fullscreenIdleHidden, !dot.isVisible,
+      overlays.allSatisfy({ !$0.panel.isVisible && !$0.ball.isVisible })
+    else { exit(1) }
+    drawFrame()
+    guard !dot.isVisible else { exit(1) }
+    mouseActivity()
+    guard !fullscreenIdleHidden, panel.isVisible else { exit(1) }
+    print("fullscreen idle fade, hide and mouse wake OK")
     print(
       "before hiding", panel.isVisible, panel.occlusionState.contains(.visible), dot.isVisible,
       dot.occlusionState.contains(.visible))

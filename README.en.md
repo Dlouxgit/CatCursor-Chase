@@ -70,6 +70,7 @@ Stop if the hashes differ or macOS says the app is damaged or will harm your com
 5. **Laser Dot** is the default. Choose **System Pointer** or **System Pointer and Laser Dot** to keep the text and resize cursors. Users who previously kept the system pointer will see both.
 6. Choose a 120, 60, or 30 FPS animation limit in Settings or the menu bar. A sleeping pet runs at 10 FPS. Moving the mouse immediately restores the selected limit. Existing Low Power Mode settings carry over as 60 FPS.
 7. Enable Chase Mode to let the pet trail farther behind the click point and catch up after you stop. Dragging uses normal tracking. The dot still marks the exact click position.
+8. By default, the pet and click point fade out over about 0.45 seconds after 2 seconds of inactivity in fullscreen content and reappear when you move the mouse. Turn off Hide When Idle in Fullscreen in Settings if preferred.
 7. **Open at Login** is off by default. macOS may ask you to approve it in System Settings. CatCursor has no Dock icon. If you hide the menu bar icon, reopen the app to access settings, pause, or quit.
 
 **Updates** · Starting with v1.4.0, CatCursor checks for a stable release at launch and hourly while running. Choose **View Release on GitHub** to download the correct ZIP, quit the old version, and replace the app. **Remind Me Later** checks again in one hour.

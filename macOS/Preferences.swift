@@ -41,6 +41,8 @@ extension App {
     }
     add(localized("追逐模式", "Chase Mode"), #selector(toggleChase),
         defaults.bool(forKey: "chaseMode"))
+    add(localized("全屏静止时隐藏", "Hide When Idle in Fullscreen"),
+        #selector(toggleFullscreenIdle), defaults.bool(forKey: "hideInFullscreen"))
     add(localized("动物音效", "Animal Sounds"), #selector(toggleSounds), soundEnabled)
     add(
       localized("登录时启动", "Open at Login"), #selector(toggleLogin),
@@ -66,6 +68,10 @@ extension App {
   }
   @objc func toggleChase() {
     defaults.set(!defaults.bool(forKey: "chaseMode"), forKey: "chaseMode")
+    apply()
+  }
+  @objc func toggleFullscreenIdle() {
+    defaults.set(!defaults.bool(forKey: "hideInFullscreen"), forKey: "hideInFullscreen")
     apply()
   }
   @objc func toggleSounds() {
@@ -133,6 +139,7 @@ struct Preferences: View {
   @AppStorage("sounds") var sounds = true
   @AppStorage("frameCap") var frameCap = 120
   @AppStorage("chaseMode") var chaseMode = false
+  @AppStorage("hideInFullscreen") var hideInFullscreen = true
 
   var body: some View {
     VStack(spacing: 0) {
@@ -170,6 +177,12 @@ struct Preferences: View {
           Text(localized(
             "动物会落后于点击点，停下后再跑近；拖动时使用普通跟随。",
             "Your pet trails the click point and catches up when you stop. Dragging uses normal tracking."
+          )).font(.callout).foregroundStyle(.secondary)
+          Toggle(localized("全屏静止时隐藏", "Hide When Idle in Fullscreen"),
+                 isOn: $hideInFullscreen)
+          Text(localized(
+            "全屏内容中静止约 2 秒后逐渐淡出动物和点击点，移动鼠标立即恢复。",
+            "Fade out the pet and click point after about 2 seconds of inactivity in fullscreen. Move the mouse to show them."
           )).font(.callout).foregroundStyle(.secondary)
           Text(
             localized(
@@ -218,5 +231,6 @@ struct Preferences: View {
       .onChange(of: sounds) { app.apply() }
       .onChange(of: frameCap) { app.apply() }
       .onChange(of: chaseMode) { app.apply() }
+      .onChange(of: hideInFullscreen) { app.apply() }
   }
 }
