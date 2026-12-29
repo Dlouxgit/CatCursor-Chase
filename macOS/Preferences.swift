@@ -25,8 +25,13 @@ extension App {
     m.items.first?.keyEquivalent = ","
     add(
       paused
-        ? localized("恢复猫猫光标", "Resume CatCursor")
-        : localized("暂停并恢复系统光标", "Pause and Restore System Pointer"), #selector(toggle))
+        ? localized("恢复猫猫光标", "Resume CatCursor") + (shortcutRef == nil ? "" : "  ⌃⇧C")
+        : localized("暂停并恢复系统光标", "Pause and Restore System Pointer")
+          + (shortcutRef == nil ? "" : "  ⌃⇧C"), #selector(toggle))
+    if shortcutAttempted && shortcutRef == nil {
+      m.addItem(withTitle: localized("快捷键 ⌃⇧C 不可用", "Shortcut ⌃⇧C unavailable"),
+        action: nil, keyEquivalent: "")
+    }
     if remote.active {
       m.addItem(
         withTitle: localized("远程输入 · 已保留系统指针", "Remote input · System pointer visible"),

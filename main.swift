@@ -1,4 +1,5 @@
 import Cocoa
+import Carbon
 import ServiceManagement
 
 // A background menu bar app otherwise gets success even while the arrow stays visible.
@@ -164,6 +165,9 @@ final class App: NSObject, NSApplicationDelegate {
   var clock: CADisplayLink?
   var sleepTimer: Timer?, sessionTimer: Timer?, updateTimer: Timer?
   var checkingUpdate = false
+  var shortcutRef: EventHotKeyRef?
+  var shortcutHandler: EventHandlerRef?
+  var shortcutAttempted = false
   var settings: NSWindow?
   var lastFrame = 0.0, statsStart = 0.0, worst = 0.0
   var frames = 0
@@ -247,7 +251,10 @@ final class App: NSObject, NSApplicationDelegate {
     volume.start()
     if args.contains("--benchmark-drag") { activeUntil = now + 5 }
     apply()
-    if !testing { scheduleUpdates() }
+    if !testing {
+      registerPauseShortcut()
+      scheduleUpdates()
+    }
     if !status.isVisible && !testing && !openedAtLogin { openSettings() }
     if args.contains("--self-test") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.selfTest() }
@@ -278,6 +285,8 @@ final class App: NSObject, NSApplicationDelegate {
 
   func applicationWillTerminate(_ note: Notification) {
     paused = true
+    if let shortcutRef { UnregisterEventHotKey(shortcutRef) }
+    if let shortcutHandler { RemoveEventHandler(shortcutHandler) }
     NotificationCenter.default.removeObserver(self)
     sessionTimer?.invalidate()
     updateTimer?.invalidate()
@@ -473,6 +482,33 @@ final class App: NSObject, NSApplicationDelegate {
     }
     menu()
     refreshSettings()
+  }
+
+  func registerPauseShortcut() {
+    shortcutAttempted = true
+    var event = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
+      eventKind: UInt32(kEventHotKeyPressed))
+    let callback: EventHandlerUPP = { _, _, userData in
+      guard let userData else { return OSStatus(eventNotHandledErr) }
+      Unmanaged<App>.fromOpaque(userData).takeUnretainedValue().toggle()
+      return noErr
+    }
+    let handlerStatus = InstallEventHandler(GetApplicationEventTarget(), callback, 1, &event,
+      Unmanaged.passUnretained(self).toOpaque(), &shortcutHandler)
+    guard handlerStatus == noErr else {
+      NSLog("CatCursor shortcut handler failed: %d", handlerStatus)
+      menu()
+      return
+    }
+    let id = EventHotKeyID(signature: 0x43415443, id: 1)
+    let status = RegisterEventHotKey(UInt32(kVK_ANSI_C), UInt32(controlKey | shiftKey), id,
+      GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &shortcutRef)
+    if status != noErr {
+      NSLog("CatCursor shortcut registration failed: %d", status)
+      if let shortcutHandler { RemoveEventHandler(shortcutHandler) }
+      shortcutHandler = nil
+    }
+    menu()
   }
 
   func restore() {
