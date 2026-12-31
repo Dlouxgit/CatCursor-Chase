@@ -23,6 +23,8 @@ zsh build.sh --keep-app
 
 构建脚本会在 `dist/` 中生成当前 Mac 架构的 ZIP；`--keep-app` 还会保留可直接运行的应用。首次启动时，macOS 可能要求确认打开自行签名的应用。
 
+本版本不自动检查或提示上游更新。
+
 ## 来源与许可
 
 **素材来源**　[@bitan_builds](https://x.com/bitan_builds)

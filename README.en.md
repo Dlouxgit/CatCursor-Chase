@@ -23,6 +23,8 @@ zsh build.sh --keep-app
 
 The build script creates a ZIP for the current Mac architecture in `dist/`. `--keep-app` also keeps a runnable app. macOS may ask you to approve opening this locally signed build the first time.
 
+This build does not automatically check for or notify you about upstream releases.
+
 ## Credits and license
 
 **Artwork source**　[@bitan_builds](https://x.com/bitan_builds)

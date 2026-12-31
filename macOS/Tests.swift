@@ -9,17 +9,6 @@ extension App {
     let ball = layer.ball, body = Drawing(), wool = Drawing()
     guard ball.alphaValue == panel.alphaValue, dot.alphaValue == 1 else { exit(1) }
     print("pet and yarn opacity", panel.alphaValue)
-    guard updateTimer == nil, !checkingUpdate else { exit(1) }
-    let next = Release(tag_name: "v1.10.0", draft: false, prerelease: false)
-    guard
-      next.newerURL(than: "1.9.9")?.absoluteString
-        == "https://github.com/SpaceX-Vision/CatCursor/releases/tag/v1.10.0",
-      next.newerURL(than: "1.10.0") == nil, next.newerURL(than: "2.0.0") == nil,
-      Release(tag_name: "v2.0.0", draft: true, prerelease: false).newerURL(than: "1.0.0") == nil,
-      Release(tag_name: "v2.0.0", draft: false, prerelease: true).newerURL(than: "1.0.0") == nil,
-      Release(tag_name: "v2.0.0/other", draft: false, prerelease: false).newerURL(than: "1.0.0")
-        == nil
-    else { exit(1) }
     let english = defaults.string(forKey: "language") == "en"
     guard status.menu?.items.first?.title == (english ? "Settings…" : "设置…"),
       Pet.all[0].title == (english ? "Black Cat" : "黑猫"),
@@ -27,7 +16,7 @@ extension App {
       Pointer.ring.title == (english ? "Black Dot (White Outline)" : "黑色圆点（白边）"),
       (dot.contentView as? ClickMarker)?.style == pointer
     else { exit(1) }
-    print("menu and update checks OK", english ? "en" : "zh-Hans")
+    print("menu OK", english ? "en" : "zh-Hans")
     let model = Preferences(app: self, paused: false, login: SMAppService.mainApp.status)
     let host = NSHostingView(rootView: model)
     host.frame = CGRect(origin: .zero, size: host.fittingSize)

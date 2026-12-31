@@ -174,8 +174,7 @@ final class App: NSObject, NSApplicationDelegate {
   var desktopFrame: NSRect?
   var monitors = [Any]()
   var clock: CADisplayLink?
-  var sleepTimer: Timer?, sessionTimer: Timer?, updateTimer: Timer?
-  var checkingUpdate = false
+  var sleepTimer: Timer?, sessionTimer: Timer?
   var shortcutRef: EventHotKeyRef?
   var shortcutHandler: EventHandlerRef?
   var shortcutAttempted = false
@@ -264,10 +263,7 @@ final class App: NSObject, NSApplicationDelegate {
     volume.start()
     if args.contains("--benchmark-drag") { activeUntil = now + 5 }
     apply()
-    if !testing {
-      registerPauseShortcut()
-      scheduleUpdates()
-    }
+    if !testing { registerPauseShortcut() }
     if !status.isVisible && !testing && !openedAtLogin { openSettings() }
     if args.contains("--self-test") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.selfTest() }
@@ -302,7 +298,6 @@ final class App: NSObject, NSApplicationDelegate {
     if let shortcutHandler { RemoveEventHandler(shortcutHandler) }
     NotificationCenter.default.removeObserver(self)
     sessionTimer?.invalidate()
-    updateTimer?.invalidate()
     clock?.invalidate()
     volume.stop()
     monitors.forEach(NSEvent.removeMonitor)
